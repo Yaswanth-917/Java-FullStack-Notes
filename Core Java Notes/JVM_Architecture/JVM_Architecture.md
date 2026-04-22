@@ -1,0 +1,636 @@
+# JVM Architecture
+## Module 1
+1. Virtual Machine
+2. Types of Virtual Machines:
+    * Hardware Based Virtual Machine
+    * Application Based Virtual M/C
+3. Basic Architecture of JVM
+
+4. Class Loader Subsystem
+    * Loading
+    * Linking
+    * Initialization
+5. Types of Class Loaders
+    * Bootstrap Class Loader
+    * Extension Class Loader
+    * Application Class Loader
+    
+6. How Class Loader works
+7. What is the need of Customized Class Loader
+8. Pseudo code for Customized Class Loader
+## Module 2
+1. Various Memory Areas of JVM
+    * Method Area
+    * Heap Area
+    * Stack Area
+    * PC Registers
+    * Native Method Stacks
+2. Program to display heap memory statistics
+3. How to set maximum and minimum heap size?
+## Module 3
+1. Execution Engine
+    * Interpreter
+    * JIT Compiler
+2. Java Native Interface (JNI)
+3. Complete Architecture diagram of JVM
+4. Class File Structure
+
+
+# Virtual Machine
+* It is a software simulation of a machine which can perform operations like a physical machine.
+* There are 2 types of virtual machines:
+    1. Hardware-based / System-based virtual machine
+    2. Application-based / Process-based virtual machine
+
+## Hardware-based (or) System-based Virtual Machine
+* It provides several logical systems on the same computer with strong isolation from each other.
+* That is on one physical machine, we are defining multiple logical machines.
+* The main advantage of hardware-based virtual machines is hardware resource sharing and improved utilization of hardware resources.
+* Examples are KVM (Kernel-based Virtual Machine for Linux systems), VMware, Xen, Cloud Computing, etc.
+
+## Application based (or) Process based Virtual Machine
+* These virtual machines act as Runtime engines to run a particular programming language applications.
+* The examples are
+    * JVM (Java Virtual Machine): Acts as a runtime engine to run Java-based applications.
+    * PVM (Parrot Virtual Machine): Acts as a runtime engine to run Perl-based applications.
+    * CLR (Common Language Runtime): Acts as a runtime engine to run .Net-based applications.
+
+# Basic Architecture of JVM
+* JVM is the part of JRE and it is responsible to load and run .class files.
+![alt text](<Screenshot 2026-04-21 181825.png>)
+
+# Class Loader Subsystem
+* The Classloader subsystem is responsible for the following 3 activities:
+    1. Loading
+    2. Linking
+    3. Initialization
+## Loading
+* Loading means reading class files and storing corresponding binary data in the Method area.
+* For each class file, the JVM will store the following information in the method area:
+    1. Fully qualified name of the class.
+    2. Fully qualified name of the immediate parent class.
+    3. Methods information.
+    4. Variables information.
+    5. Constructor information.
+    6. Modifiers information.
+    7. Constant pool info, etc
+* After loading a .class file, the JVM immediately creates an object for that loaded class on the heap memory of java.lang.Class.
+![alt text](Gemini_Generated_Image_oedehroedehroede.png)
+* The class Class object can be used by a programmer to get Class Level Information like methods information, variables information, constructors information, etc.
+```java
+import java.lang.reflect.*;
+class Student {
+    public String getName() {
+        return null;
+    }
+    public int getMarks() {
+        return 10;
+    }
+}
+class Main {
+    public static void main(String[] args) throws Exception {
+        int count = 0;
+        // Creating the Class object
+        Class c = Class.forName("Student");
+        // Getting method information
+        Method[] m = c.getDeclaredMethods();
+        for (Method m1 : m) {
+            count++;
+            System.out.println(m1.getName());
+        }
+        System.out.println("The number of methods: " + count);
+    }
+    /*
+    getName
+    getMarks
+    The number of methods: 2
+    */
+}
+```
+Note: For every loaded type, only one class object will be created even though we are using the class multiple times in our program.
+```java
+import java.lang.reflect.*;
+class Student {
+    public String getName() {
+        return null;
+    }
+    public int getMarks() {
+        return 10;
+    }
+}
+class Main {
+    public static void main(String[] args) {
+        Student s1 = new Student();
+        Class c1 = s1.getClass();
+        Student s2 = new Student();
+        Class c2 = s2.getClass();
+        System.out.println(c1.hashCode());
+        System.out.println(c2.hashCode());
+        System.out.println(c1 == c2);
+    }
+    /*
+    617901222
+    617901222
+    true
+    */
+}
+```
+![alt text](image.png)
+* In the above program eventhough we are using student class multiple times only one class Class Object got created.
+
+## Linking
+* Linking consists of 3 Activities:
+    1. Verify
+    2. Prepare
+    3. Resolve
+### Verify (or) Verification
+* It is the process of ensuring that the Binary representation of a class is structurally correct or not.
+* JVM will check whether the .class file is generated by a valid compiler or not, i.e., whether the .class file is properly formatted or not.
+* Internally, Bytecode Verifier is responsible for this activity.
+* Bytecode Verifier is part of the Class Loader Subsystem.
+* If verification fails, then we will get a Runtime Exception saying: java.lang.VerifyError.
+
+### Prepare (or) Preparation
+* In this phase, the JVM will allocate memory for class-level static variables and assign default values.
+
+Note: In the Initialization phase, original values will be assigned to the static variables; here, only default values will be assigned.
+
+### Resolve (or) Resolution
+* It is the process of replacing symbolic names in our program with original memory references from the Method Area.
+```java
+class Main {
+    public static void main(String[] args) {
+        String s = new String("Rudra");
+        Student s1 = new Student();
+    }
+}
+```
+* For the above class, the ClassLoader loads:
+    * Main.class
+    * String.class
+    * Student.class
+    * Object.class
+* The names of these classes are stored in the Constant Pool of the Main class.
+* In the Resolution phase, these names are replaced with original memory level references from the Method Area.
+
+## Initialization
+* In this phase, all static variables are assigned with original values, and static blocks will be executed from Parent to Child and from Top to Bottom.
+* Class Loader Subsystem is responsible for operations in below image.
+![alt text](<Screenshot 2026-04-21 193805.png>)
+
+Note: While Loading, Linking and Initialization if any Error Occurs then we will get Runtime Exception Saying java.lang.LinkageError. Ofcourse VerifyError is child class of
+LinkageError only.
+
+# Types of Class Loaders
+* Class Loader Subsystem contains 3 types of Class Loaders:
+    1. Bootstrap Class Loader (or) Primordial Class Loader
+    2. Extension Class Loader
+    3. Application Class Loader (or) System Class Loader
+
+## Bootstrap Class Loader
+* Bootstrap Class Loader is responsible to load Core Java API classes, i.e., the classes present in rt.jar.
+```
+JDK
+ |--JRE
+     |--lib
+         |--rt.jar
+```
+* This location (JDK/JRE/lib) is called Bootstrap Class Path, i.e., Bootstrap Class Loader is responsible to load classes from Bootstrap Class Path.
+* Bootstrap Class Loader is by default available with every JVM.
+* It is implemented in native languages like C/C++ and not implemented in Java.
+
+Note:
+* rt.jar and some other jars were removed. Now in the lib you can find only modules.
+* The Bootstrap classloader is sill in JVM, but represented by null in the classloader API.
+
+|Feature|Java 8 (Legacy)|Java 9 and Later|
+|---|---|---|
+|Middle Tier|Extension Classloader|Platform Classloader|
+|Source of Classes|jre/lib/ext and sun.boot.class.path|Built-in Java SE platform modules.|
+|rt.jar / tools.jar|Exists; contains all core classes.|Removed. Classes are now stored in modular files (jimage).|
+|Bootstrap Loader|Loads everything in rt.jar.|"Now only loads a tiny set of critical ""base"" modules."|
+## Extension Class Loader
+* Extension Class Loader is the child class of Bootstrap Class Loader.
+* Extension Class Loader is responsible to load classes from Extension-Class Path (JDK/JRE/lib/ext).
+```
+JDK
+ |--JRE
+     |--lib
+         |--ext
+             |--*.jar
+```
+* Extension Class Loader is implemented in Java, and the corresponding .class file is: sun.misc.Launcher$ExtClassLoader.class.
+* But, In the legacy version, the Bootstrap Classloader loaded almost everything with "all permissions," which was a security risk.
+* In Java 9+, many non-essential core classes (like java.sql, java.xml, and javax.transaction) were moved from the Bootstrap loader to the Platform Classloader.
+
+## Application Class Loader (or) System Class Loader
+* Application Class Loader is the child class of Extension Class Loader.
+* This Class Loader is responsible to load classes from Application Class Path.
+* It internally uses the environment variable CLASSPATH.
+* Application Class Loader is implemented in Java, and the corresponding .class file name is: sun.misc.Launcher$AppClassLoader.class
+![alt text](image-1.png)
+
+
+# How Class Loader works
+![alt text](<Screenshot 2026-04-21 220654.png>)
+* Class Loader follows Delegation Hierarchy Principle.
+* Whenever JVM comes across a particular class, first it will check whether the corresponding .class file is already loaded or not.
+* If it is already loaded in method area, then JVM will consider that loaded class.
+* If it is not loaded, then JVM requests the Class Loader Subsystem to load that particular class.
+* Then Class Loader Subsystem handovers the request to Application Class Loader.
+* Application Class Loader delegates the request to Extension Class Loader, which in turn delegates the request to Bootstrap Class Loader.
+* Then Bootstrap Class Loader will search in the Bootstrap Class Path.
+* If it is available, then the corresponding class will be loaded by Bootstrap Class Loader.
+* If it is not available, then Bootstrap Class Loader delegates the request to Extension Class Loader.
+* Extension Class Loader will search in the Extension Class Path.
+* If it is available, then it will be loaded; otherwise, Extension Class Loader delegates the request to Application Class Loader.
+* Application Class Loader will search in the Application Class Path.
+* If it is available, then it will be loaded.
+* otherwise, we will get a Runtime Exception saying NoClassDefFoundError (or) ClassNotFoundException.
+```java
+class Main {
+    public static void main(String[] args) {
+        System.out.println(String.class.getClassLoader());
+        System.out.println(Student.class.getClassLoader());
+        System.out.println(java.sql.Connection.class.getClassLoader());
+    }
+}
+class Student{}
+class Customer{}
+/*Upto Version 1.8
+sun.misc.Launcher$AppClassLoader@1234
+sun.misc.Launcher$ExtClassLoader@1234
+*/
+/*From Version 1.9
+null
+jdk.internal.loader.ClassLoaders$AppClassLoader@105be200
+jdk.internal.loader.ClassLoaders$PlatformClassLoader@14dad5dc
+*/
+```
+* Assume Customer.class is present in both Extension and Application Class Path and Test.class is present in only Application Class Path.
+    * For String.class, Bootstrap Class Loader from Bootstrap Classpath.
+        * O/P: null (Because it is not implemented in Java; it is not a Java object).
+    * For Test.class, Application Class Loader from Application Class Path.
+        * O/P: sun.misc.Launcher$AppClassLoader@1912a56 (where @1912a56 is the hashcode).
+    * For Customer.class, Extension Class Loader from Extension Class Path.
+        * O/P: sun.misc.Launcher$ExtClassLoader@1072b90
+
+Note:
+* Bootstrap Class Loader is not a Java object, hence we got null in the first case.
+* But Extension and Application Class Loaders are Java objects.
+* Hence we are getting corresponding output for the remaining 2 System.out.println is [classname @ hashcode in hexadecimal form]
+* Class Loader Subsystem will give the highest priority for Bootstrap Class Path, and then Extension Class Path, followed by Application Class Path.
+
+| Component | Java 8 Source | Java 9+ Source |
+|---|---|---|
+| Bootstrap | rt.jar | lib/modules (System modules) |
+| Extension/Platform | lib/ext/*.jar | lib/modules (Platform modules) |
+| Application | -cp (Classpath) | -cp (Classpath) AND --module-path |
+
+# What is the need of Customized Class Loader
+* Default Class Loaders will load a .class file only once, even though we are using that class multiple times in our program.
+* After loading a .class file, if it is modified outside, then the default class loader won't load the updated version of the class file(Because the .class file is already available in the method area).
+* We can resolve this problem by defining our own customized class loader.
+* The main advantage of a customized class loader is that we can control the class loading mechanism based on our requirement.
+* For example: We can load the .class file separately every time so that the updated version is available to our program.
+![alt text](image-2.png)
+![alt text](image-3.png)
+
+# Pseudo code for Customized Class Loader
+* We can define our own customized class loader by extending java.lang.ClassLoader class.
+```java
+public class CustomClassLoader extends ClassLoader {
+    public Class loadClass(String name) throws ClassNotFoundException {
+        // Check for updates & load updated .class file and returns corresponding Class
+        return null;
+    }
+}
+class CustomClassLoaderTest {
+    public static void main(String[] args) {
+        Dog d = new Dog();  //Loaded By Default ClassLoader
+        // Some Code ...
+        CustomClassLoader c = new CustomClassLoader();
+        c.loadClass("Dog"); //Loaded By CusomizedClassLoader
+        // Some Code ..
+        c.loadClass("Dog"); //Loaded By CusomizedClassLoader
+    }
+}
+```
+Note: While designing/developing webservers and application servers, we usually can go for customized class loaders to customize the class loading mechanism.
+
+Q. What is the need/use of ClassLoader class?
+* We can use java.lang.ClassLoader class to define our own customized class loaders.
+* Every class loader in Java should be a child class of java.lang.ClassLoader class either directly or indirectly.
+* Hence, this class acts as a base class for all customized class loaders.
+
+# Various Memory Areas of JVM
+* Whenever JVM loads and runs a Java program, it needs memory to store several things like bytecode, objects, variables, etc.
+* Total JVM memory organized into the following 5 categories:
+    1. Method Area
+    2. Heap Area
+    3. Stack Memory
+    4. PC Registers
+    5. Native Method Stacks
+
+## Method Area
+* For every JVM, one method area will be available.
+* Method area will be created at the time of JVM startup.
+* Inside method area, class level binary data including static variables will be stored.
+* Constant Pools of a class will be stored inside method area.
+![alt text](Gemini_Generated_Image_704jcx704jcx704j.png)
+* Method area can be accessed by multiple threads simultaneously.
+
+## Heap Area
+* For every JVM, one heap area is available.
+* Heap area will be created at the time of JVM startup.
+* Objects and corresponding instance variables will be stored in the heap area.
+* Every array in Java is an object only, hence arrays also will be stored in the heap area.
+* Heap area can be accessed by multiple threads, and hence the data stored in the heap memory is not thread-safe.
+* Heap area need not be continuous.
+![alt text](image-4.png)
+
+### Program to display heap memory statistics
+* A Java application can communicate with JVM by using Runtime object.
+* Runtime class present in java.lang package and it is a singleton class. We can create Runtime object by using getRuntime() method.
+```java
+Runtime r = Runtime.getRuntime();
+```
+* Once we get the Runtime object, we can call the following methods on that object.
+    * maxMemory(): It returns the number of bytes of max memory allocated to the heap.
+    * totalMemory(): It returns the number of bytes of total memory allocated to the heap.
+    * freeMemory(): It returns the number of bytes of free memory present in the heap.
+```java
+class HeapDemo {
+    public static void main(String[] args) {
+        int mb = 1024*1024;  //Stmt1
+        Runtime r = Runtime.getRuntime();
+        System.out.println("max memory: " + r.maxMemory() / mb+" MB");
+        System.out.println("Total memory: " + r.totalMemory() / mb+" MB");
+        System.out.println("Free Memory: " + r.freeMemory() / mb+" MB");
+        System.out.println("consumed memory: " + (r.totalMemory() - r.freeMemory()) / mb+" MB");
+    }
+    /* If Stmt1 is Bytes type
+    max memory: 4208984064
+    Total memory: 266338304
+    Free Memory: 262032672
+    consumed memory: 4305632
+    */
+    /* If Stmt1 is MB in long type
+    max memory: 4014 MB
+    Total memory: 254 MB
+    Free Memory: 250 MB
+    consumed memory: 3 MB
+    */
+   /* If Stmt1 is MB in double type
+   max memory: 4014.0 MB
+    Total memory: 254.0 MB
+    Free Memory: 249.89382934570312 MB
+    consumed memory: 4.106170654296875 MB
+   */
+}
+```
+
+### How to Set Maximum and Minimum Heap Size?
+* Heap memory is a finite memory.
+* Based on our requirement, we can increase or decrease heap size.
+* We can use the following flags for this requirement.
+#### -Xmx
+* To set maximum heap size, i.e., max memory.
+```
+java -Xmx512m HeapDemo
+/*
+-Xmx: maximum
+512m: mb
+HeapDemo: file name
+*/
+```
+* This sets the maximum heap size to 512 MB.
+```java
+/*
+java -Xmx512m HeapDemo
+max memory: 512 MB
+Total memory: 254 MB
+Free Memory: 251 MB
+consumed memory: 2 MB
+*/
+```
+
+#### -Xms
+* To set the minimum heap size, i.e., the total memory at startup.
+```
+java -Xms64m HeapDemo
+```
+* This sets the minimum heap size to 64 MB.
+```java
+/*
+java -Xms64m HeapDemo
+max memory: 4014 MB
+Total memory: 66 MB
+Free Memory: 62 MB
+consumed memory: 3 MB
+*/
+```
+
+#### -Xmx -Xms
+* You can define both the maximum and minimum heap sizes in a single command.
+```
+java -Xmx512m -Xms64m HeapDemo
+```
+```java
+java -Xmx512m -Xms64m HeapDemo
+max memory: 512 MB
+Total memory: 66 MB
+Free Memory: 63 MB
+consumed memory: 2 MB
+```
+
+## Stack Area
+* For every thread, JVM will create a runtime stack at the time of thread creation.
+* Each and every method call performed by the thread and the corresponding local variables will be stored in the stack.
+* For every method call, a separate entry will be added to the stack and the entry is called a "Stack frame or Activation Record."
+* After completing the method call, the corresponding entry will be removed from the stack.
+* After completing all method calls, the stack will become empty and that empty stack will be destroyed by the JVM just before terminating the thread.
+* The Data stored in the Stack can be accessed by Only the corresponding Thread and it is Not Available to Other Threads.
+* Hence this data is Thread safe.
+![alt text](main.png)
+
+### Stack Frame Structure
+* Each Stack Frame contains 3 parts.
+
+![alt text](main-1.png)
+
+#### Local Variable Array
+* It contains all parameters and local variables of the method.
+* Each slot in the array is of 4 bytes.
+* Values of type int, float, and the reference occupy 1 slot in the array.
+* Values of long and double occupy 2 consecutive entries in the array.
+* byte, short, and char values will be converted to int type before storing and occupy one (1) slot.
+* The way of storing boolean value is varied from JVM to JVM, but most of the JVM's follow one slot for boolean values.
+```java
+public void m1(int i,long l, Object o, byte b, double d){}
+```
+![alt text](image-5.png)
+
+#### Operand Stack
+* JVM uses operand stack as workspace
+* Some instructions can push the values to the operand stack and some instructions perform required operations and some instructions store results etc.
+![alt text](<Screenshot 2026-04-22 091652.png>)
+
+#### Frame Data
+* It contains all symbolic references related to that method.
+* It also contains a reference to exception table which provides corresponding catch block information in the case of Exceptions.
+
+## PC Registers(Program Counter Registers)
+* For Every Thread a Separate PC Register will be Created at the Time of Thread Creation.
+* PC Registers contains Address of Current executing Instruction.
+* Once Instruction Execution Completes Automatically PC Register will be incremented to Hold Address of Next Instruction.
+
+## Native Method Stacks
+* For Every Thread JVM will Create a Separate Native Method Stack.
+* All Native Method Calls invoked by the Thread will be stored in the corresponding Native Method Stack. 
+
+Note:
+* Method Area, heap area and Stack area are considered as important memory areas with respect to programmer
+* Method Area and Heap area are Per JVM whereas Stack area, PC-registers and native method stacks are per thread.
+![alt text](image-6.png)
+* Static variables will be stored in method area
+* Instance variables will be stored in Heap area
+* Local variables will be stored in Stack area.
+
+# Program to display heap memory statistics
+```java
+class Test{
+    Student s1 = new Student();
+    static Student s2 = new Student();
+    public static void main(String[] args) {
+        Test t = new Test();
+        Student s3 = new Student();
+    }
+}
+```
+![alt text](Gemini_Generated_Image_bgrh60bgrh60bgrh.png)
+
+# Execution Engine
+* This is the Central Component of JVM.
+* Execution Engine is Responsible to Execute Java Class Files.
+* Execution Engine contains 2 Components for executing Java Classes.
+    1. Interpreter
+    2. JIT Compiler
+## Interpreter
+* It is responsible to read byte code and interpret into machine code (native code) and execute that machine code line by line.
+* The problem with interpreter is it interprets every time even same method invoked multiple times which effects performance of the system.
+* To overcome this problem SUN people introduced JIT compilers in 1.1 V.
+
+## JIT Compiler
+* The main purpose of JIT Compiler is to improve Performance.
+* Internally JIT compiler maintains a separate count for every method.
+* Whenever JVM come across any method call, first that method will be interpreted normally by the interpreter and JIT compiler increments the corresponding count variable.
+* This process will be continued for every method once if any method count reaches threshold value then JIT compiler identifies that method is a repeatedly used method (Hotspot) immediately JIT compiler compiles that method and generates corresponding native code.
+* Next time JVM come across that method call then JVM directly uses native code and executes it instead of interpreting once again, so that performance of the system will be improved.
+* Threshold count varies from JVM to JVM.
+* Some advanced JIT compilers will recompile generated native code, if count reaches threshold value second time so that more optimized code will be generated.
+* Profiler, which is the part of JIT compiler is responsible to identify hotspots (repeatedly used methods).
+
+Note:
+* JVM interprets total program line by line atleast once.
+* JIT compilation is applicable only for repeatedly invoked method but not for every method.
+![alt text](image-7.png)
+
+# Java Native Interface (JNI)
+* JNI acts as bridge (mediator) for Java method calls and corresponding native libraries.
+![alt text](image-8.png)
+* That is JNI holds and provides information about native libraries.
+
+# Complete Architecture diagram of JVM
+![alt text](<Screenshot 2026-04-22 121534.png>)
+
+# Class File Structure
+```java
+class File {
+    magic_number;
+    minor_version;
+    major_version;
+    constant_pool_count;
+    constant_pool[];
+    access_flags;
+    this_class;
+    super_class;
+    interface count;
+    interface[];
+    fields_count;
+    fields[];
+    methods_count;
+    methods[];
+    attributes_count;
+    attributes[];
+}
+```
+## magic_number;
+* The first 4 bytes of a class file is magic_number.
+* This is a predefined value to identify a Java class file.
+* This value should be 0XCAFEBABE.
+* JVM will use this magic_number to identify whether a class file is valid or not.
+* That is, whether it is generated by a valid compiler or not.
+
+Note: Whenever we are executing a Java class, if JVM is unable to find the magic_number, then we will get a runtime exception saying: java.lang.ClassFormatError: Incompatible magic value
+
+## minor_version & major_version;
+* Major and minor versions represent .class file version.
+* JVM will use these versions to identify which version of compiler generates the current class file.
+![alt text](image-9.png)
+
+|Java Version|Major Version (M)|Minor Version (m)|
+|---|---|---|
+|JDK 1.5|49|0|
+|JDK 1.6|50|0|
+|JDK 1.7|51|0|
+|JDK 1.8|52|0|
+|JDK 11|55|0|
+|JDK 17|61|0|
+|JDK 21|65|0|
+|JDK 25|69|0|
+
+Note:
+* Higher version JVM can always run class files generated by lower version compiler but lower version JVM can't run class files generated by higher version compiler.
+* If we are trying to run, we will get runtime exception saying: UnsupportedClassVersionError: Main: unsupported major.minor version
+
+## constant_pool_count;
+* It represents number of entries present in constant table of the classfile.
+
+## constant_pool[];
+* It represents information about constants present in constant table.
+
+## access_flags;
+* It provides information about modifiers of the current class.
+
+## this_class;
+* It represents fully qualified name of current class.
+
+## super_class;
+* It represents fully qualified name of super class.
+![alt text](image-10.png)
+
+## interface count;
+* It represent number of interfaces implemented by current class.
+
+## interface[];
+* It represents the names of the interfaces implemented by current class.
+
+## fields_count;
+* It represents number of fields present in current class.
+
+## fields[];
+* It provides fields information present in current class.
+
+## methods_count;
+* It represents number of methods present in the current class.
+
+
+## methods[];
+* It represents the names of methods present in current class.
+
+## attributes_count;
+* It represents the number of attributes present in current class.
+
+## attributes[];
+* It provides information about all attributes present in current class.
